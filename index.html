@@ -3,285 +3,211 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jogo Mapa + Loja + Configurações</title>
+<title>Fantasy Online 2 - Réplica Noob Island (Teste)</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background-color: #11161d; color: #ffffff; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0c192c; color: #f8fafc; }
+  canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
 
-  /* HUD Superior */
-  #hud {
-    position: fixed; top: 15px; left: 15px; right: 15px;
+  /* HUD Topo Esquerdo: Status */
+  #hud-stats {
+    position: fixed; top: 10px; left: 10px; width: 260px;
+    background: rgba(18, 16, 14, 0.92); border: 3px solid #6b5844; border-radius: 6px;
+    padding: 8px 12px; z-index: 10; box-shadow: 0 4px 0 #000;
+  }
+  .stat-top { display: flex; justify-content: space-between; font-weight: bold; font-size: 13px; color: #facc15; margin-bottom: 6px; }
+  .bar-wrap { background: #26221e; height: 15px; border: 2px solid #000; border-radius: 3px; margin-bottom: 5px; position: relative; }
+  .bar-fill-hp { background: #dc2626; height: 100%; width: 100%; transition: width 0.15s; }
+  .bar-fill-xp { background: #2563eb; height: 100%; width: 0%; transition: width 0.15s; }
+  .bar-lbl { position: absolute; inset: 0; text-align: center; font-size: 10px; font-weight: bold; line-height: 11px; text-shadow: 1px 1px #000; }
+
+  /* Rastreador de Missão (Quest Tracker estilo FO2) */
+  #quest-box {
+    position: fixed; top: 108px; left: 10px; width: 260px;
+    background: rgba(18, 16, 14, 0.88); border: 2px solid #574838; border-radius: 6px;
+    padding: 8px 10px; z-index: 10; font-size: 12px;
+  }
+  #quest-box h4 { color: #fde047; margin-bottom: 4px; font-size: 12px; border-bottom: 1px solid #44382c; padding-bottom: 3px; }
+  #quest-desc { color: #e2e8f0; line-height: 1.3; }
+  #quest-prog { color: #4ade80; font-weight: bold; margin-top: 4px; }
+
+  /* HUD Topo Direito: Moedas e Menus */
+  #hud-right {
+    position: fixed; top: 10px; right: 10px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 10;
+  }
+  .wealth {
+    background: rgba(18, 16, 14, 0.92); border: 3px solid #6b5844; border-radius: 6px;
+    padding: 6px 12px; display: flex; gap: 14px; font-weight: bold; font-size: 13px; box-shadow: 0 4px 0 #000;
+  }
+  .btn-bar { display: flex; gap: 6px; }
+  .rpg-btn {
+    background: #3b3127; color: #fff; border: 2px solid #8c735b; border-radius: 4px;
+    padding: 6px 10px; font-weight: bold; font-size: 12px; cursor: pointer; box-shadow: 0 3px 0 #000;
+  }
+  .rpg-btn:hover { background: #524436; }
+  .rpg-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
+  .rpg-btn.gold { border-color: #eab308; color: #fde047; }
+
+  /* Hotbar Inferior */
+  #hotbar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(18, 16, 14, 0.94); border: 3px solid #6b5844; border-radius: 6px;
+    padding: 6px; display: flex; gap: 6px; z-index: 10; box-shadow: 0 4px 0 #000;
+  }
+  .hb-slot {
+    width: 54px; height: 54px; background: #241f1b; border: 2px solid #6b5844; border-radius: 4px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    cursor: pointer; position: relative; font-size: 10px; text-align: center;
+  }
+  .hb-slot:hover { border-color: #facc15; }
+  .hb-slot.locked { opacity: 0.45; cursor: not-allowed; }
+  .hb-key { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #a8a29e; }
+  .hb-ico { font-size: 20px; margin-bottom: 2px; }
+
+  /* Janelas Modais */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+    justify-content: center; align-items: center; z-index: 30;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    background: #26201b; border: 4px solid #7c6550; border-radius: 8px;
+    width: 92%; max-width: 500px; max-height: 85vh; overflow-y: auto; padding: 14px; box-shadow: 0 8px 0 #000;
+  }
+  .modal-top {
     display: flex; justify-content: space-between; align-items: center;
-    z-index: 5; pointer-events: none;
+    background: #171310; padding: 8px 12px; border: 2px solid #574838; margin-bottom: 12px;
   }
-  .stats-box {
-    background: rgba(15, 23, 42, 0.9); border: 2px solid #334155;
-    padding: 10px 18px; border-radius: 10px; display: flex; gap: 20px;
-    font-size: 16px; font-weight: bold; pointer-events: auto;
-  }
-  .gold { color: #facc15; }
-  .speed { color: #4ade80; }
+  .modal-top h3 { color: #facc15; font-size: 15px; }
+  .btn-x { background: #b91c1c; color: #fff; border: 2px solid #f87171; padding: 2px 8px; font-weight: bold; cursor: pointer; }
 
-  .btn-group { display: flex; gap: 10px; pointer-events: auto; }
-  button {
-    background: #2563eb; color: #fff; border: none; padding: 10px 16px;
-    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px;
-  }
-  button:hover { background: #3b82f6; }
-  button.btn-loja { background: #e11d48; }
-  button.btn-loja:hover { background: #f43f5e; }
-  button.btn-danger { background: #dc2626; width: 100%; margin-top: 10px; }
-  button.btn-danger:hover { background: #ef4444; }
-
-  /* Notificação na tela (substitui o alert que trava o navegador) */
-  #toast {
-    position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
-    background: #ef4444; color: #fff; padding: 10px 20px; border-radius: 8px;
-    font-weight: bold; font-size: 14px; opacity: 0; transition: opacity 0.3s;
-    pointer-events: none; z-index: 20;
-  }
-
-  /* Modais */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
-    justify-content: center; align-items: center; z-index: 10;
-  }
-  .modal-overlay.active { display: flex; }
-  .modal {
-    background: #1e293b; border: 2px solid #475569; border-radius: 12px;
-    width: 90%; max-width: 440px; padding: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.8);
-  }
-  .modal-header {
+  .list-card {
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 18px; border-bottom: 1px solid #334155; padding-bottom: 10px;
+    background: #1c1714; border: 2px solid #473b30; padding: 9px; border-radius: 4px; margin-bottom: 8px;
   }
-  .close-btn { background: #475569; padding: 6px 12px; }
-  .close-btn:hover { background: #64748b; }
+  .list-card h4 { color: #fde047; font-size: 13px; margin-bottom: 2px; }
+  .list-card p { color: #cbd5e1; font-size: 11px; }
 
-  /* Loja */
-  .shop-item {
-    display: flex; justify-content: space-between; align-items: center;
-    background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 12px;
-    border: 1px solid #334155;
+  .cfg-item {
+    background: #1c1714; border: 2px solid #473b30; padding: 10px; border-radius: 4px; margin-bottom: 8px;
   }
-  .shop-item-info h4 { margin-bottom: 4px; color: #facc15; }
-  .shop-item-info p { font-size: 12px; color: #94a3b8; }
+  .cfg-item label { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; }
+  .cfg-item input[type="range"] { width: 100%; margin-top: 8px; accent-color: #eab308; cursor: pointer; }
+  .cfg-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #eab308; cursor: pointer; }
 
-  /* Configurações */
-  .setting-row {
-    background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 12px;
-    border: 1px solid #334155;
-  }
-  .setting-row label {
-    display: flex; justify-content: space-between; align-items: center;
-    font-weight: bold; font-size: 14px; cursor: pointer;
-  }
-  .setting-row input[type="range"] { width: 100%; margin-top: 8px; cursor: pointer; accent-color: #38bdf8; }
-  .setting-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #38bdf8; }
-
-  #controls-hint {
-    position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.85); padding: 8px 16px; border-radius: 20px;
-    font-size: 13px; color: #cbd5e1; pointer-events: none; z-index: 5;
+  /* Aviso Central */
+  #toast-msg {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: #171310; border: 2px solid #facc15; color: #facc15;
+    padding: 6px 14px; font-weight: bold; font-size: 12px; border-radius: 4px;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 40;
   }
 </style>
 </head>
 <body>
 
-  <div id="hud">
-    <div class="stats-box">
-      <span class="gold">💰 Ouro: <span id="gold-display">50</span></span>
-      <span class="speed">⚡ Velocidade: <span id="speed-display">5</span></span>
+  <!-- Status do Jogador -->
+  <div id="hud-stats">
+    <div class="stat-top">
+      <span>⚔️ Nv. <span id="ui-lvl">1</span> | ATK: <span id="ui-atk">8</span></span>
+      <span style="color:#38bdf8;">DEF: <span id="ui-def">0</span></span>
     </div>
-    <div class="btn-group">
-      <button id="btn-open-loja" class="btn-loja">🛒 Loja (L)</button>
-      <button id="btn-open-config">⚙️ Configurações (C)</button>
+    <div class="bar-wrap">
+      <div class="bar-fill-hp" id="bar-hp"></div>
+      <div class="bar-lbl">HP: <span id="ui-hp">100/100</span></div>
     </div>
-  </div>
-
-  <div id="toast">Mensagem</div>
-
-  <canvas id="gameCanvas"></canvas>
-
-  <div id="controls-hint">Mova com <b>WASD</b> ou <b>Setas</b> • <b>L</b> abre Loja • <b>C</b> abre Configurações</div>
-
-  <!-- MODAL LOJA -->
-  <div id="modal-loja" class="modal-overlay">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>🛒 Loja de Melhorias</h2>
-        <button class="close-btn" data-close="modal-loja">Fechar</button>
-      </div>
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <h4>Botas Velozes</h4>
-          <p>Aumenta sua velocidade de movimento (+1)</p>
-        </div>
-        <button class="buy-btn" data-type="speed" data-cost="30">30 💰</button>
-      </div>
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <h4>Ímã de Ouro</h4>
-          <p>Aumenta o raio de coleta de moedas (+25)</p>
-        </div>
-        <button class="buy-btn" data-type="magnet" data-cost="40">40 💰</button>
-      </div>
-      <div class="shop-item">
-        <div class="shop-item-info">
-          <h4>Chuva de Moedas</h4>
-          <p>Cria +8 moedas novas pelo mapa agora</p>
-        </div>
-        <button class="buy-btn" data-type="spawn" data-cost="20">20 💰</button>
-      </div>
+    <div class="bar-wrap" style="margin-bottom:0;">
+      <div class="bar-fill-xp" id="bar-xp"></div>
+      <div class="bar-lbl">XP: <span id="ui-xp">0/50</span></div>
     </div>
   </div>
 
-  <!-- MODAL CONFIGURAÇÕES -->
-  <div id="modal-config" class="modal-overlay">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>⚙️ Configurações</h2>
-        <button class="close-btn" data-close="modal-config">Fechar</button>
-      </div>
+  <!-- Rastreador de Quests -->
+  <div id="quest-box">
+    <h4>📜 Missão Atual (Noob Island)</h4>
+    <div id="quest-desc">Fale com o Guarda na Vila ou derrote 1 Scarecrow.</div>
+    <div id="quest-prog">Progresso: 0 / 1</div>
+  </div>
 
-      <div class="setting-row">
-        <label for="zoom-slider">
-          <span>🔍 Zoom do Mapa</span>
-          <span id="zoom-value">100%</span>
-        </label>
-        <input type="range" id="zoom-slider" min="0.5" max="2.0" step="0.1" value="1.0">
-      </div>
-
-      <div class="setting-row">
-        <label for="grid-toggle">
-          <span>🗺️ Exibir Grade no Chão</span>
-          <input type="checkbox" id="grid-toggle" checked>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <label for="minimap-toggle">
-          <span>🧭 Exibir Minimapa</span>
-          <input type="checkbox" id="minimap-toggle" checked>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <label for="magnet-ring-toggle">
-          <span>⭕ Mostrar Alcance do Ímã</span>
-          <input type="checkbox" id="magnet-ring-toggle" checked>
-        </label>
-      </div>
-
-      <button id="btn-reset-game" class="btn-danger">🔄 Resetar Posição e Progresso</button>
+  <!-- Ouro e Botões -->
+  <div id="hud-right">
+    <div class="wealth">
+      <span style="color:#facc15;">🪙 Ouro: <span id="ui-gold">50</span></span>
+      <span style="color:#38bdf8;">💎 Gemas: <span id="ui-gems">5</span></span>
+    </div>
+    <div class="btn-bar">
+      <button class="rpg-btn gold" id="btn-shop">🏪 Lojas (L)</button>
+      <button class="rpg-btn" id="btn-inv">🎒 Equip. (I)</button>
+      <button class="rpg-btn" id="btn-cfg">⚙️ Config / Zoom (C)</button>
     </div>
   </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+  <div id="toast-msg">Aviso</div>
 
-  // Configurações do Jogo
-  const config = {
-    zoom: 1.0,
-    showGrid: true,
-    showMinimap: true,
-    showMagnetRing: true
-  };
+  <canvas id="game"></canvas>
 
-  // Mundo e Jogador
-  const world = { width: 2000, height: 2000 };
-  const player = { x: 1000, y: 1000, size: 20, speed: 5, magnet: 30, gold: 50 };
-  const keys = {};
-  let coins = [];
-  let toastTimeout = null;
+  <!-- Hotbar -->
+  <div id="hotbar">
+    <div class="hb-slot" id="act-atk" title="Ataque Básico (Espaço ou Clique)">
+      <span class="hb-key">1</span><span class="hb-ico">🗡️</span><span>Atacar</span>
+    </div>
+    <div class="hb-slot locked" id="act-punch" title="Sucker Punch II (Compre na Loja de Skills)">
+      <span class="hb-key">2</span><span class="hb-ico">👊</span><span>S.Punch</span>
+    </div>
+    <div class="hb-slot locked" id="act-skin" title="Thick Skin I (Compre na Loja de Skills)">
+      <span class="hb-key">3</span><span class="hb-ico">🛡️</span><span>T.Skin</span>
+    </div>
+    <div class="hb-slot" id="act-pot" title="Poção de Cura (Tecla 4)">
+      <span class="hb-key">4</span><span class="hb-ico">🧪</span><span>Poção(<span id="ui-pots">3</span>)</span>
+    </div>
+    <div class="hb-slot" id="act-tp" title="Voltar para Vila Inicial (Tecla 5)">
+      <span class="hb-key">5</span><span class="hb-ico">🌀</span><span>Vila</span>
+    </div>
+  </div>
 
-  const obstacles = [
-    { x: 700, y: 700, w: 150, h: 150 },
-    { x: 1200, y: 800, w: 200, h: 100 },
-    { x: 900, y: 1300, w: 250, h: 120 },
-    { x: 400, y: 1100, w: 120, h: 300 },
-    { x: 1500, y: 1400, w: 180, h: 180 }
-  ];
+  <!-- MODAL LOJAS DE NOOB ISLAND -->
+  <div id="mod-shop" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>🏪 Lojas de Noob Island (Armas, Armaduras & Skills)</h3>
+        <button class="btn-x" data-close="mod-shop">X</button>
+      </div>
+      <div class="list-card">
+        <div><h4>🗡️ Espada de Treino (+7 ATK)</h4><p>Loja de Armas - Ideal para Caranguejos e Turnips</p></div>
+        <button class="rpg-btn gold buy" data-id="sword1" data-cost="40">40 🪙</button>
+      </div>
+      <div class="list-card">
+        <div><h4>⚔️ Lâmina do Guarda (+16 ATK)</h4><p>Loja de Armas - Necessária para Esqueletos e Ogros</p></div>
+        <button class="rpg-btn gold buy" data-id="sword2" data-cost="140">140 🪙</button>
+      </div>
+      <div class="list-card">
+        <div><h4>🛡️ Túnica de Couro (+4 DEF, +40 HP)</h4><p>Loja de Armaduras - Reduz dano recebido</p></div>
+        <button class="rpg-btn gold buy" data-id="armor1" data-cost="60">60 🪙</button>
+      </div>
+      <div class="list-card">
+        <div><h4>📘 Skill: Thick Skin I (+6 DEF)</h4><p>Treinador de Skills - Desbloqueia tecla 3</p></div>
+        <button class="rpg-btn gold buy" data-id="skill_skin" data-cost="90">90 🪙</button>
+      </div>
+      <div class="list-card">
+        <div><h4>📕 Skill: Sucker Punch II (2.5x Dano)</h4><p>Treinador de Skills - Desbloqueia tecla 2</p></div>
+        <button class="rpg-btn gold buy" data-id="skill_punch" data-cost="120">120 🪙</button>
+      </div>
+      <div class="list-card">
+        <div><h4>🧪 Poção Vermelha (+2 un.)</h4><p>Recupera 60 HP na hora</p></div>
+        <button class="rpg-btn gold buy" data-id="pot" data-cost="20">20 🪙</button>
+      </div>
+    </div>
+  </div>
 
-  const shopZone = { x: 950, y: 860, w: 100, h: 60 };
-
-  function showToast(msg, isSuccess = false) {
-    const toast = document.getElementById('toast');
-    toast.textContent = msg;
-    toast.style.background = isSuccess ? '#16a34a' : '#dc2626';
-    toast.style.opacity = '1';
-    clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => { toast.style.opacity = '0'; }, 2200);
-  }
-
-  function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  function spawnCoins(amount) {
-    for (let i = 0; i < amount; i++) {
-      coins.push({
-        x: Math.random() * (world.width - 120) + 60,
-        y: Math.random() * (world.height - 120) + 60,
-        size: 10
-      });
-    }
-  }
-  spawnCoins(40);
-
-  function updateHUD() {
-    document.getElementById('gold-display').textContent = player.gold;
-    document.getElementById('speed-display').textContent = player.speed;
-  }
-
-  function toggleModal(modalId) {
-    const target = document.getElementById(modalId);
-    const wasActive = target.classList.contains('active');
-    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
-    if (!wasActive) target.classList.add('active');
-  }
-
-  // Eventos dos Botões Superiores e Fechar Modais
-  document.getElementById('btn-open-loja').addEventListener('click', () => toggleModal('modal-loja'));
-  document.getElementById('btn-open-config').addEventListener('click', () => toggleModal('modal-config'));
-
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.getAttribute('data-close')).classList.remove('active');
-    });
-  });
-
-  // Eventos da Loja
-  document.querySelectorAll('.buy-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const type = btn.getAttribute('data-type');
-      const cost = parseInt(btn.getAttribute('data-cost'), 10);
-
-      if (player.gold < cost) {
-        showToast('Ouro insuficiente para esta melhoria!');
-        return;
-      }
-
-      player.gold -= cost;
-      if (type === 'speed') player.speed += 1;
-      if (type === 'magnet') player.magnet += 25;
-      if (type === 'spawn') spawnCoins(8);
-
-      updateHUD();
-      showToast('Melhoria comprada com sucesso!', true);
-    });
-  });
-
-  // Eventos das Configurações
-  const zoomSlider = document.getElementById('zoom-slider');
-  zoomSlider.addEventListener('input', () => {
-    config.zoom = parseFloat(zoomSlider.value);
-    document.getElementById('zoom-value').textContent = Math.round(config.zoom * 100) + '%';
-  });
+  <!-- MODAL EQUIPAMENTOS -->
+  <div id="mod-inv" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>🎒 Status & Equipamentos Atuais</h3>
+        <button class="btn-x" data-close="mod-inv">X</button>
+      </div>
+      <div class="cfg-item"><p id="inv-summary" style="line-height:1.6; font-size:13px;"></p></div>
+    </div>
+  </div>
 
