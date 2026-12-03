@@ -5,133 +5,145 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>AnaRo — Mundo ampliado e câmera</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:#101812;color:#f5e7bd;font-family:system-ui,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#101812;color:#f5e7bd;font-family:system-ui,Arial,sans-serif;overflow:hidden;user-select:none}
 button,input{font:inherit}
 #app{height:100dvh;display:flex;align-items:center;justify-content:center;padding:8px}
-.panel{width:min(100%,980px);background:#243629;border:4px solid #94703b;box-shadow:0 0 0 4px #18241b,0 12px 35px #0009;padding:20px;text-align:center}
-.logo{font-size:clamp(42px,9vw,76px);font-weight:1000;letter-spacing:5px;color:#f6d477;text-shadow:4px 4px #5a351d,7px 7px #111}
+.panel{width:min(100%,980px);background:#243629;border:4px solid #94703b;padding:20px;text-align:center}
+.logo{font-size:clamp(42px,9vw,76px);font-weight:1000;letter-spacing:5px;color:#f6d477;text-shadow:4px 4px #5a351d}
 .sub{color:#d9c99a;margin:4px 0 20px}
 .classes{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.class{background:#354b39;border:2px solid #9a7843;color:#fff0c6;padding:10px 14px;min-width:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.class{background:#354b39;border:2px solid #9a7843;color:#fff0c6;padding:10px 14px;min-width:140px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
 .class.active{outline:3px solid #f5d16e;background:#526b43}
-.class b{display:block;font-size:19px}
-.class span{font-size:12px;color:#d6d0b5}
-.class canvas{width:88px;height:96px;image-rendering:pixelated;background:radial-gradient(ellipse,#526b43,#1d2c21);border:1px solid #b99a60;border-radius:6px}
-.chosenPreview{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px auto 4px;padding:8px 14px;width:min(100%,390px);background:#17271d;border:1px solid #927342;border-radius:8px}
-.chosenPreview canvas{width:94px;height:112px;image-rendering:pixelated}
-.chosenPreview div{text-align:left}
-.chosenPreview strong{display:block;color:#f6d477;font-size:17px}
-.chosenPreview small{color:#d6c99e}
-input{margin:18px 0 10px;padding:12px;width:min(100%,300px);background:#17241b;border:2px solid #8b7147;color:#fff;border-radius:4px}
+.class canvas{width:64px;height:72px;image-rendering:pixelated;background:#1d2c21;border:1px solid #b99a60}
+input{margin:16px 0 10px;padding:12px;width:min(100%,280px);background:#17241b;border:2px solid #8b7147;color:#fff;border-radius:4px}
 button.primary{background:#b37a31;color:#fff4d5;border:2px solid #f0c56c;padding:12px 24px;font-weight:800;cursor:pointer}
-button:disabled{opacity:.5}
-
 #game{display:none;width:100vw;height:100dvh;position:relative}
-#worldCanvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair;touch-action:none}
-.hud-right{position:fixed;top:8px;right:8px;width:230px;background:#243629ee;border:3px solid #94703b;box-shadow:0 4px 20px #000a;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - 16px);overflow-y:auto;z-index:10}
-.hud-box{background:#17241b;border:1px solid #6b532e;padding:6px;border-radius:4px}
-.hud-title{font-size:11px;font-weight:800;color:#f6d477;text-transform:uppercase;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center}
-.bar-wrap{background:#0d140f;height:13px;border:1px solid #4e3d22;border-radius:3px;overflow:hidden;margin-bottom:4px;position:relative}
-.bar-fill{height:100%;transition:width .2s}
-.bar-text{position:absolute;inset:0;font-size:10px;line-height:11px;text-align:center;font-weight:700;text-shadow:1px 1px #000}
-
-.equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:126px;margin:0 auto}
-.slot{width:38px;height:38px;background:#101812;border:1px solid #8b7147;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;cursor:pointer;position:relative;border-radius:3px}
-.slot:hover{border-color:#f6d477;background:#1f2e23}
-.slot small{font-size:7px;color:#9a8c6c;position:absolute;bottom:1px}
-.bag-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-.bag-slot{aspect-ratio:1;background:#101812;border:1px solid #5c492b;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;border-radius:3px}
-.bag-slot:hover{border-color:#f6d477;background:#26382b}
-
-.outfit-btn{background:#b37a31;border:1px solid #f0c56c;color:#fff;font-size:11px;padding:3px 7px;cursor:pointer;border-radius:3px;font-weight:700}
-#outfitModal{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;z-index:30}
-.modal-card{background:#243629;border:3px solid #94703b;padding:16px;width:min(92vw,340px);text-align:center}
-.color-row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:13px}
-.swatches{display:flex;gap:4px}
-.swatch{width:20px;height:20px;border:1px solid #fff6;cursor:pointer;border-radius:3px}
-.swatch.active{outline:2px solid #f6d477;transform:scale(1.1)}
-
-.log-box{position:fixed;top:38px;left:8px;width:min(320px,calc(100vw - 250px));background:#101812cc;border:1px solid #6b532e;padding:5px 8px;font-size:11px;color:#d6d0b5;pointer-events:none;border-radius:4px;z-index:5}
-.controls-hint{position:fixed;top:8px;left:8px;background:#101812cc;border:1px solid #6b532e;padding:4px 8px;font-size:10px;color:#d9c99a;border-radius:4px;z-index:5}
-
-.touch-dpad{position:fixed;bottom:14px;left:14px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px;z-index:15;opacity:.85}
-.t-btn{background:#243629dd;border:2px solid #94703b;color:#f6d477;border-radius:8px;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;touch-action:none}
-.t-btn:active{background:#b37a31;color:#fff}
-.touch-actions{position:fixed;bottom:18px;right:248px;display:flex;flex-direction:column;gap:8px;z-index:15;opacity:.9}
-.act-btn{padding:10px 14px;background:#b37a31ee;border:2px solid #f0c56c;color:#fff;font-weight:800;border-radius:8px;font-size:13px;touch-action:none}
-.act-btn.loot{background:#2f855aee;border-color:#9ae6b4}
-@media(max-width:640px){
-  .hud-right{width:175px;padding:6px}
-  .touch-actions{right:185px}
-  .controls-hint{display:none}
-  .log-box{top:8px;width:calc(100vw - 190px)}
-}
+#worldCanvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hud-right{position:fixed;top:8px;right:8px;width:210px;background:#243629ee;border:2px solid #94703b;padding:8px;font-size:12px;z-index:10}
+.bar-wrap{background:#0d140f;height:14px;border:1px solid #4e3d22;margin:4px 0;position:relative}
+.bar-fill{height:100%}
+.bar-text{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center;font-weight:700}
+.equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:120px;margin:6px auto}
+.slot{width:36px;height:36px;background:#101812;border:1px solid #8b7147;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
+.bag-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:4px}
+.bag-slot{aspect-ratio:1;background:#101812;border:1px solid #5c492b;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.outfit-btn{background:#b37a31;border:1px solid #f0c56c;color:#fff;font-size:11px;padding:2px 6px;cursor:pointer}
+#outfitModal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center;z-index:30}
+.modal-card{background:#243629;border:3px solid #94703b;padding:16px;width:300px;text-align:center}
+.swatches{display:flex;gap:4px;justify-content:center;margin:6px 0}
+.swatch{width:22px;height:22px;border:1px solid #fff;cursor:pointer}
+.log-box{position:fixed;top:8px;left:8px;max-width:55vw;background:#101812dd;border:1px solid #6b532e;padding:6px;font-size:11px;z-index:5}
+.touch-dpad{position:fixed;bottom:14px;left:14px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px;z-index:15}
+.t-btn{background:#243629dd;border:2px solid #94703b;color:#f6d477;border-radius:6px;font-weight:900;font-size:16px}
+.touch-actions{position:fixed;bottom:18px;right:225px;display:flex;flex-direction:column;gap:8px;z-index:15}
+.act-btn{padding:10px 12px;background:#b37a31;border:2px solid #f0c56c;color:#fff;font-weight:800;border-radius:6px}
+@media(max-width:640px){.hud-right{width:165px}.touch-actions{right:175px}}
 </style>
 </head>
 <body>
+<div id="errBox" style="display:none;position:fixed;inset:0;background:#900;color:#fff;padding:20px;z-index:999"></div>
+<script>window.onerror=function(m,u,l){var e=document.getElementById('errBox');e.style.display='block';e.innerText='ERRO LINHA '+l+': '+m;};</script>
 
 <div id="app">
   <div class="panel">
     <div class="logo">ANARO</div>
-    <div class="sub">Mundo Aberto • Estilo Tibia &amp; Fantasy Online 2</div>
-    <div class="classes" id="classList">
-      <div class="class active" data-cls="knight"><canvas width="32" height="36"></canvas><b>Knight</b><span>Espada &amp; Escudo • Alta Vida</span></div>
-      <div class="class" data-cls="paladin"><canvas width="32" height="36"></canvas><b>Paladin</b><span>Arco &amp; Flecha • Equilibrado</span></div>
-      <div class="class" data-cls="sorcerer"><canvas width="32" height="36"></canvas><b>Sorcerer</b><span>Cajado Arcano • Dano Mágico</span></div>
+    <div class="sub">Tibia &amp; Fantasy Online 2</div>
+    <div class="classes">
+      <div class="class active" onclick="pickClass('knight',this)"><canvas id="c-knight" width="32" height="36"></canvas><b>Knight</b><span>Espada &amp; Escudo</span></div>
+      <div class="class" onclick="pickClass('paladin',this)"><canvas id="c-paladin" width="32" height="36"></canvas><b>Paladin</b><span>Arco &amp; Flecha</span></div>
+      <div class="class" onclick="pickClass('sorcerer',this)"><canvas id="c-sorcerer" width="32" height="36"></canvas><b>Sorcerer</b><span>Magia Arcana</span></div>
     </div>
-    <div class="chosenPreview">
-      <canvas id="previewCanvas" width="32" height="36"></canvas>
-      <div><strong id="previewTitle">Knight</strong><small id="previewDesc">Especialista em combate corpo a corpo, armaduras pesadas e bloqueio com escudo.</small></div>
-    </div>
-    <div><input id="charName" type="text" maxlength="16" placeholder="Digite seu nome para entrar..."></div>
-    <button id="startBtn" class="primary" disabled>ENTRAR NO MUNDO</button>
+    <div><input id="charName" type="text" maxlength="16" placeholder="Nome do personagem" value="Heroi"></div>
+    <button class="primary" onclick="enterWorld()">ENTRAR NO MUNDO</button>
   </div>
 </div>
 
 <div id="game">
   <canvas id="worldCanvas"></canvas>
-  <div class="controls-hint"><b>WASD / Setas:</b> Mover &nbsp;|&nbsp; <b>Espaço / Clique:</b> Atacar &nbsp;|&nbsp; <b>E:</b> Coletar Loot</div>
-  <div class="log-box" id="combatLog">Bem-vindo ao AnaRo! Derrote monstros e equipe seus itens.</div>
-
+  <div class="log-box" id="combatLog">Use WASD/Setas ou botões para andar e atacar!</div>
   <div class="touch-dpad">
-    <div></div><button class="t-btn" data-key="w">▲</button><div></div>
-    <button class="t-btn" data-key="a">◀</button><div></div><button class="t-btn" data-key="d">▶</button>
-    <div></div><button class="t-btn" data-key="s">▼</button><div></div>
+    <div></div><button class="t-btn" ontouchstart="keys.w=1" ontouchend="keys.w=0">▲</button><div></div>
+    <button class="t-btn" ontouchstart="keys.a=1" ontouchend="keys.a=0">◀</button><div></div><button class="t-btn" ontouchstart="keys.d=1" ontouchend="keys.d=0">▶</button>
+    <div></div><button class="t-btn" ontouchstart="keys.s=1" ontouchend="keys.s=0">▼</button><div></div>
   </div>
   <div class="touch-actions">
-    <button class="act-btn" id="btnTouchAtk">⚔️ ATACAR</button>
-    <button class="act-btn loot" id="btnTouchLoot">🎒 LOOT</button>
+    <button class="act-btn" onclick="attackNearest()">⚔️ ATACAR</button>
+    <button class="act-btn" style="background:#2f855a" onclick="collectLoot()">🎒 LOOT</button>
   </div>
-
   <div class="hud-right">
-    <div class="hud-box">
-      <div class="hud-title"><span id="hudName">Hero</span><button class="outfit-btn" id="openOutfitBtn">👕 Moda</button></div>
-      <div class="bar-wrap"><div class="bar-fill" id="hpBar" style="background:#b83232;width:100%"></div><div class="bar-text" id="hpText">HP 150/150</div></div>
-      <div class="bar-wrap"><div class="bar-fill" id="mpBar" style="background:#2b6cb0;width:100%"></div><div class="bar-text" id="mpText">MP 50/50</div></div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#d6c99e;margin-top:4px"><span id="statAtk">⚔️ Atk: 10</span><span id="statDef">🛡️ Def: 5</span><span id="statLvl">⭐ Lvl: 1</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b id="hudName" style="color:#f6d477">Heroi</b>
+      <button class="outfit-btn" onclick="openOutfit()">👕 Moda</button>
     </div>
-    <div class="hud-box">
-      <div class="hud-title"><span>Equipamentos</span><small style="color:#aaa">Tirar</small></div>
-      <div class="equip-grid">
-        <div></div><div class="slot" data-slot="head"><span id="eq-head"></span><small>Head</small></div><div></div>
-        <div class="slot" data-slot="weapon"><span id="eq-weapon"></span><small>Atk</small></div><div class="slot" data-slot="armor"><span id="eq-armor"></span><small>Body</small></div><div class="slot" data-slot="shield"><span id="eq-shield"></span><small>Def</small></div>
-        <div></div><div class="slot" data-slot="legs"><span id="eq-legs"></span><small>Legs</small></div><div></div>
-        <div></div><div class="slot" data-slot="boots"><span id="eq-boots"></span><small>Boots</small></div><div></div>
-      </div>
+    <div class="bar-wrap"><div class="bar-fill" id="hpBar" style="background:#b83232;width:100%"></div><div class="bar-text" id="hpText">HP 150/150</div></div>
+    <div style="font-size:11px;margin:4px 0" id="statsLine">Atk: 15 | Def: 10 | Lvl: 1</div>
+    <div class="equip-grid">
+      <div></div><div class="slot" onclick="unequip('head')" id="eq-head"></div><div></div>
+      <div class="slot" onclick="unequip('weapon')" id="eq-weapon"></div><div class="slot" onclick="unequip('armor')" id="eq-armor"></div><div class="slot" onclick="unequip('shield')" id="eq-shield"></div>
+      <div></div><div class="slot" onclick="unequip('legs')" id="eq-legs"></div><div></div>
+      <div></div><div class="slot" onclick="unequip('boots')" id="eq-boots"></div><div></div>
     </div>
-    <div class="hud-box">
-      <div class="hud-title"><span>Mochila</span><small style="color:#aaa">Usar</small></div>
-      <div class="bag-grid" id="bagGrid"></div>
-    </div>
+    <div style="font-size:11px;color:#f6d477;margin-top:4px">Mochila (clique p/ usar):</div>
+    <div class="bag-grid" id="bagGrid"></div>
   </div>
 </div>
 
 <div id="outfitModal">
   <div class="modal-card">
-    <div class="hud-title" style="justify-content:center;font-size:15px">CUSTOMIZAR OUTFIT (MODA)</div>
-    <canvas id="outfitCanvas" width="32" height="36" style="width:96px;height:108px;image-rendering:pixelated;background:#17241b;border:1px solid #94703b;border-radius:6px;margin:6px auto"></canvas>
-    <div id="outfitControls"></div>
-    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
-      <button class="outfit-btn" id="toggleAddonBtn">Alternar Chapéu/Addon</button>
+    <b style="color:#f6d477">MODA / OUTFIT</b>
+    <div style="margin-top:8px;font-size:12px">Cor da Camisa:</div>
+    <div class="swatches" id="swBody"></div>
+    <div style="font-size:12px">Cor da Calça:</div>
+    <div class="swatches" id="swLegs"></div>
+    <button class="outfit-btn" style="margin-top:10px;padding:6px 14px" onclick="document.getElementById('outfitModal').style.display='none'">Fechar</button>
+  </div>
+</div>
+
+<script>
+var selectedClass = 'knight';
+var outfit = { hair:'#f6d477', body:'#c53030', legs:'#2b6cb0', feet:'#2d3748' };
+var CLASSES = {
+  knight: { hp:180, atk:14, def:10, range:65, color:'#c53030', eq:{ weapon:{name:'Spike Sword',slot:'weapon',icon:'🗡️',atk:14,def:2}, shield:{name:'Dwarven Shield',slot:'shield',icon:'🛡️',atk:0,def:12}, armor:{name:'Plate Armor',slot:'armor',icon:'🦺',atk:0,def:10} } },
+  paladin: { hp:140, atk:16, def:6, range:230, color:'#2f855a', eq:{ weapon:{name:'Elvish Bow',slot:'weapon',icon:'🏹',atk:18,def:0}, armor:{name:'Ranger Cloak',slot:'armor',icon:'🧥',atk:2,def:7}, boots:{name:'Boots of Haste',slot:'boots',icon:'👢',atk:0,def:4} } },
+  sorcerer: { hp:110, atk:20, def:4, range:220, color:'#3182ce', eq:{ weapon:{name:'Wand of Vortex',slot:'weapon',icon:'🪄',atk:22,def:0}, head:{name:'Hat of the Mad',slot:'head',icon:'🧙',atk:4,def:3}, armor:{name:'Blue Robe',slot:'armor',icon:'👘',atk:3,def:5} } }
+};
+var LOOT = [
+  {name:'Golden Helmet',slot:'head',icon:'👑',atk:2,def:12},
+  {name:'Dragon Scale Mail',slot:'armor',icon:'🐉',atk:3,def:18},
+  {name:'Golden Legs',slot:'legs',icon:'👖',atk:0,def:11},
+  {name:'Magic Longsword',slot:'weapon',icon:'⚔️',atk:32,def:5},
+  {name:'Health Potion',slot:'consumable',icon:'🧪',heal:80}
+];
+
+function drawChar(ctx, cls, col, eq) {
+  ctx.clearRect(0,0,32,36);
+  ctx.fillStyle = col.feet; ctx.fillRect(10,28,5,4); ctx.fillRect(17,28,5,4);
+  ctx.fillStyle = eq.legs ? '#d69e2e' : col.legs; ctx.fillRect(10,21,12,7);
+  ctx.fillStyle = eq.armor ? '#718096' : col.body; ctx.fillRect(9,12,14,9);
+  ctx.fillStyle = '#fbd38d'; ctx.fillRect(6,13,3,7); ctx.fillRect(23,13,3,7); ctx.fillRect(10,4,12,8);
+  ctx.fillStyle = '#111'; ctx.fillRect(12,7,2,2); ctx.fillRect(18,7,2,2);
+  ctx.fillStyle = eq.head ? '#ecc94b' : col.hair; ctx.fillRect(9,2,14,4);
+  if (eq.shield) { ctx.fillStyle='#cbd5e0'; ctx.fillRect(22,13,6,8); }
+  ctx.fillStyle = cls==='knight'?'#e2e8f0':(cls==='paladin'?'#975a16':'#805ad5');
+  ctx.fillRect(4,6,2,13);
+}
+
+['knight','paladin','sorcerer'].forEach(function(c){
+  drawChar(document.getElementById('c-'+c).getContext('2d'), c, {hair:'#f6d477',body:CLASSES[c].color,legs:'#2b6cb0',feet:'#2d3748'}, CLASSES[c].eq);
+});
+
+function pickClass(cls, el) {
+  selectedClass = cls;
+  outfit.body = CLASSES[cls].color;
+  document.querySelectorAll('.class').forEach(function(x){ x.classList.remove('active'); });
+  el.classList.add('active');
+}
+
+var WORLD = 2000, TILE = 48;
+var player = { x:1000, y:1000, hp:150, maxHp:150, lvl:1, xp:0, cd:0, eq:{}, bag:[] };
+var monsters = [], shots = [], loots = [], keys = {};
+
+function enterWorld() {
+  var b = CLASSES[selectedClass];
+  player.hp = player.maxHp = b.hp;
