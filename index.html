@@ -1,164 +1,539 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AnaRo — Mundo ampliado e câmera</title>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101812;color:#f5e7bd;font-family:system-ui,Arial,sans-serif;overflow:hidden;user-select:none}button,input{font:inherit}#app{height:100dvh;display:flex;align-items:center;justify-content:center;padding:8px}.panel{width:min(100%,980px);background:#243629;border:4px solid #94703b;box-shadow:0 0 0 4px #18241b,0 12px 35px #0009;padding:20px;text-align:center}.logo{font-size:clamp(42px,9vw,76px);font-weight:1000;letter-spacing:5px;color:#f6d477;text-shadow:4px 4px #5a351d,7px 7px #111}.sub{color:#d9c99a;margin:4px 0 20px}.classes{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.class{background:#354b39;border:2px solid #9a7843;color:#fff0c6;padding:10px 14px;min-width:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}.class.active{outline:3px solid #f5d16e;background:#526b43}.class b{display:block;font-size:19px}.class span{font-size:12px;color:#d6d0b5}.class canvas{width:88px;height:96px;image-rendering:pixelated;background:radial-gradient(ellipse,#526b43,#1d2c21);border:1px solid #b99a60;border-radius:6px}.chosenPreview{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px auto 4px;padding:8px 14px;width:min(100%,390px);background:#17271d;border:1px solid #927342;border-radius:8px}.chosenPreview canvas{width:94px;height:112px;image-rendering:pixelated}.chosenPreview div{text-align:left}.chosenPreview strong{display:block;color:#f6d477;font-size:17px}.chosenPreview small{color:#d6c99e}input{margin:18px 0 10px;padding:12px;width:min(100%,300px);background:#17241b;border:2px solid #8b7147;color:#fff;border-radius:4px}button.primary{background:#b37a31;color:#fff4d5;border:2px solid #f0c56c;padding:12px 24px;font-weight:800;cursor:pointer}button:disabled{opacity:.5}
-
-/* Interface do Jogo (Estilo Tibia / FO2) */
-#game{display:none;width:100vw;height:100dvh;position:relative}
-#worldCanvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
-.hud-right{position:fixed;top:8px;right:8px;width:250px;background:#243629ee;border:3px solid #94703b;box-shadow:0 4px 20px #000a;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 16px);overflow-y:auto}
-.hud-box{background:#17241b;border:1px solid #6b532e;padding:8px;border-radius:4px}
-.hud-title{font-size:12px;font-weight:800;color:#f6d477;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
-.bar-wrap{background:#0d140f;height:14px;border:1px solid #4e3d22;border-radius:3px;overflow:hidden;margin-bottom:4px;position:relative}
-.bar-fill{height:100%;transition:width .2s}
-.bar-text{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;font-weight:700;text-shadow:1px 1px #000}
-
-/* Equipamentos Tibia Grid */
-.equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:132px;margin:0 auto}
-.slot{width:40px;height:40px;background:#101812;border:1px solid #8b7147;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;cursor:pointer;position:relative;border-radius:3px}
-.slot:hover{border-color:#f6d477;background:#1f2e23}
-.slot small{font-size:8px;color:#9a8c6c;position:absolute;bottom:1px}
-.bag-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.bag-slot{aspect-ratio:1;background:#101812;border:1px solid #5c492b;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border-radius:3px}
-.bag-slot:hover{border-color:#f6d477;background:#26382b}
-
-/* Moda / Outfits */
-.outfit-btn{background:#b37a31;border:1px solid #f0c56c;color:#fff;font-size:11px;padding:3px 8px;cursor:pointer;border-radius:3px;font-weight:700}
-#outfitModal{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;z-index:20}
-.modal-card{background:#243629;border:3px solid #94703b;padding:16px;width:min(92vw,340px);text-align:center}
-.color-row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:13px}
-.swatches{display:flex;gap:4px}
-.swatch{width:20px;height:20px;border:1px solid #fff6;cursor:pointer;border-radius:3px}
-.swatch.active{outline:2px solid #f6d477;transform:scale(1.1)}
-
-.log-box{position:fixed;bottom:8px;left:8px;width:min(360px,calc(100vw - 270px));background:#101812cc;border:1px solid #6b532e;padding:6px 10px;font-size:12px;color:#d6d0b5;pointer-events:none;border-radius:4px}
-.controls-hint{position:fixed;top:8px;left:8px;background:#101812cc;border:1px solid #6b532e;padding:6px 10px;font-size:11px;color:#d9c99a;border-radius:4px}
-</style>
-</head>
-<body>
-
-<div id="app">
-  <div class="panel">
-    <div class="logo">ANARO</div>
-    <div class="sub">Mundo Aberto • Clássico Tibia &amp; Fantasy Online 2</div>
-
-    <div class="classes" id="classList">
-      <div class="class active" data-cls="knight">
-        <canvas width="32" height="36"></canvas>
-        <b>Knight</b>
-        <span>Espada &amp; Escudo • Alta Vida</span>
-      </div>
-      <div class="class" data-cls="paladin">
-        <canvas width="32" height="36"></canvas>
-        <b>Paladin</b>
-        <span>Arco &amp; Flecha • Equilibrado</span>
-      </div>
-      <div class="class" data-cls="sorcerer">
-        <canvas width="32" height="36"></canvas>
-        <b>Sorcerer</b>
-        <span>Cajado Arcano • Dano Mágico</span>
-      </div>
-    </div>
-
-    <div class="chosenPreview">
-      <canvas id="previewCanvas" width="32" height="36"></canvas>
-      <div>
-        <strong id="previewTitle">Knight</strong>
-        <small id="previewDesc">Especialista em combate corpo a corpo, armaduras pesadas e bloqueio com escudo.</small>
-      </div>
-    </div>
-
-    <div>
-      <input id="charName" type="text" maxlength="16" placeholder="Nome do seu personagem...">
-    </div>
-    <button id="startBtn" class="primary" disabled>ENTRAR NO MUNDO</button>
-  </div>
-</div>
-
-<div id="game">
-  <canvas id="worldCanvas"></canvas>
-
-  <div class="controls-hint">
-    <b>WASD / Setas:</b> Mover &nbsp;|&nbsp; <b>Espaço / Clique:</b> Atacar &nbsp;|&nbsp; <b>E:</b> Coletar Loot
-  </div>
-
-  <div class="log-box" id="combatLog">Bem-vindo ao mundo de AnaRo! Derrote monstros para pegar equipamentos.</div>
-
-  <div class="hud-right">
-    <div class="hud-box">
-      <div class="hud-title">
-        <span id="hudName">Hero</span>
-        <button class="outfit-btn" id="openOutfitBtn">👕 Moda</button>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-fill" id="hpBar" style="background:#b83232;width:100%"></div>
-        <div class="bar-text" id="hpText">HP 150/150</div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-fill" id="mpBar" style="background:#2b6cb0;width:100%"></div>
-        <div class="bar-text" id="mpText">MP 50/50</div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#d6c99e;margin-top:4px">
-        <span id="statAtk">⚔️ Atk: 10</span>
-        <span id="statDef">🛡️ Def: 5</span>
-        <span id="statLvl">⭐ Lvl: 1</span>
-      </div>
-    </div>
-
-    <div class="hud-box">
-      <div class="hud-title"><span>Equipamentos</span><small style="color:#aaa">Clique p/ tirar</small></div>
-      <div class="equip-grid">
-        <div></div>
-        <div class="slot" data-slot="head" title="Capacete"><span id="eq-head"></span><small>Head</small></div>
-        <div></div>
-        <div class="slot" data-slot="weapon" title="Arma"><span id="eq-weapon"></span><small>Atk</small></div>
-        <div class="slot" data-slot="armor" title="Armadura"><span id="eq-armor"></span><small>Body</small></div>
-        <div class="slot" data-slot="shield" title="Escudo"><span id="eq-shield"></span><small>Def</small></div>
-        <div></div>
-        <div class="slot" data-slot="legs" title="Calça"><span id="eq-legs"></span><small>Legs</small></div>
-        <div></div>
-        <div></div>
-        <div class="slot" data-slot="boots" title="Botas"><span id="eq-boots"></span><small>Boots</small></div>
-        <div></div>
-      </div>
-    </div>
-
-    <div class="hud-box">
-      <div class="hud-title"><span>Mochila (Backpack)</span><small style="color:#aaa">Clique p/ usar</small></div>
-      <div class="bag-grid" id="bagGrid"></div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal de Moda / Outfit (Estilo Tibia) -->
-<div id="outfitModal">
-  <div class="modal-card">
-    <div class="hud-title" style="justify-content:center;font-size:15px">CUSTOMIZAR OUTFIT (MODA)</div>
-    <canvas id="outfitCanvas" width="32" height="36" style="width:96px;height:108px;image-rendering:pixelated;background:#17241b;border:1px solid #94703b;border-radius:6px;margin:6px auto"></canvas>
-    <div id="outfitControls"></div>
-    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
-      <button class="outfit-btn" id="toggleAddonBtn">Alternar Chapéu/Addon</button>
-      <button class="outfit-btn" style="background:#354b39" id="closeOutfitBtn">Concluir</button>
-    </div>
-  </div>
-</div>
-
-<script>
-const CLASSES = {
-  knight: {
-    name: 'Knight',
-    desc: 'Especialista em combate corpo a corpo, armaduras pesadas e bloqueio com escudo.',
-    hp: 180, mp: 40, baseAtk: 12, baseDef: 8, range: 58, color: '#c53030',
-    startEquip: {
-      weapon: { id:'sword1', name:'Spike Sword', slot:'weapon', icon:'🗡️', atk:14, def:2 },
-      shield: { id:'shield1', name:'Dwarven Shield', slot:'shield', icon:'🛡️', atk:0, def:12 },
-      armor:  { id:'armor1', name:'Plate Armor', slot:'armor', icon:'🦺', atk:0, def:10 }
-    }
-  },
-  paladin: {
-    name: 'Paladin',
-    desc: 'Atirador ágil de longa distância com arco e equilíbrio entre ataque e defesa.',
-    hp: 140, mp: 80, baseAtk: 14, baseDef: 5, range: 240, color: '#2f855a',
+startEquip: {
+weapon: { id:'bow1', name:'Elvish Bow', slot:'weapon', icon:'🏹', atk:18, def:0 },
+armor:  { id:'armor2', name:'Ranger Cloak', slot:'armor', icon:'🧥', atk:2, def:7 },
+boots:  { id:'boots1', name:'Boots of Haste', slot:'boots', icon:'👢', atk:0, def:4, spd:1.25 }
+}
+},
+sorcerer: {
+name: 'Sorcerer',
+desc: 'Mestre das artes arcanas que dispara esferas de energia à distância.',
+hp: 110, mp: 160, baseAtk: 18, baseDef: 3, range: 220, color: '#3182ce',
+startEquip: {
+weapon: { id:'wand1', name:'Wand of Vortex', slot:'weapon', icon:'🪄', atk:22, def:0 },
+head:   { id:'hat1', name:'Hat of the Mad', slot:'head', icon:'🧙', atk:4, def:3 },
+armor:  { id:'robe1', name:'Blue Robe', slot:'armor', icon:'👘', atk:3, def:5 }
+}
+}
+};
+const LOOT_POOL = [
+{ id:'ghelmet', name:'Golden Helmet', slot:'head', icon:'👑', atk:2, def:12 },
+{ id:'dsm', name:'Dragon Scale Mail', slot:'armor', icon:'🐉', atk:3, def:18 },
+{ id:'glegs', name:'Golden Legs', slot:'legs', icon:'👖', atk:0, def:11 },
+{ id:'boh', name:'Boots of Haste', slot:'boots', icon:'👢', atk:0, def:5, spd:1.3 },
+{ id:'sov', name:'Magic Longsword', slot:'weapon', icon:'⚔️', atk:32, def:5 },
+{ id:'mms', name:'Mastermind Shield', slot:'shield', icon:'🔰', atk:0, def:22 },
+{ id:'hp_pot', name:'Health Potion', slot:'consumable', icon:'🧪', heal:80 }
+];
+const PALETTE = ['#f6d477','#2d3748','#c53030','#2b6cb0','#2f855a','#805ad5','#d69e2e','#edf2f7'];
+let selectedClass = 'knight';
+const outfit = { hair: '#f6d477', body: '#c53030', legs: '#2b6cb0', feet: '#2d3748', addon: true };
+// Desenha sprite pixel-art estilo Tibia/FO2
+function drawCharacterSprite(ctx, cls, colors, equip = {}, frame = 0) {
+ctx.clearRect(0, 0, 32, 36);
+const walk = Math.sin(frame * 0.25) * 1.5;
+// Sombra
+ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ctx.fillRect(8, 31, 16, 4);
+// Botas / Pés
+ctx.fillStyle = equip.boots ? '#8b5a2b' : colors.feet;
+ctx.fillRect(10, 28 + (walk > 0 ? -1 : 0), 5, 4);
+ctx.fillRect(17, 28 + (walk < 0 ? -1 : 0), 5, 4);
+// Calças
+ctx.fillStyle = equip.legs ? '#d69e2e' : colors.legs;
+ctx.fillRect(10, 21, 12, 7);
+ctx.fillStyle = '#111';
+ctx.fillRect(15, 22, 2, 6);
+// Torso / Armadura
+ctx.fillStyle = equip.armor ? (equip.armor.id === 'dsm' ? '#2f855a' : '#718096') : colors.body;
+ctx.fillRect(9, 12, 14, 9);
+// Detalhe da armadura
+ctx.fillStyle = 'rgba(255,255,255,0.2)';
+ctx.fillRect(11, 13, 10, 3);
+// Braços
+ctx.fillStyle = '#fbd38d';
+ctx.fillRect(6, 13, 3, 7);
+ctx.fillRect(23, 13, 3, 7);
+// Cabeça
+ctx.fillStyle = '#fbd38d';
+ctx.fillRect(10, 4, 12, 8);
+// Olhos
+ctx.fillStyle = '#1a202c';
+ctx.fillRect(12, 7, 2, 2);
+ctx.fillRect(18, 7, 2, 2);
+// Cabelo ou Capacete
+if (equip.head || colors.addon) {
+ctx.fillStyle = equip.head ? '#ecc94b' : (cls === 'sorcerer' ? '#553c9a' : '#975a16');
+ctx.fillRect(9, 2, 14, 4);
+if (cls === 'sorcerer' || equip.head?.id === 'hat1') {
+ctx.fillRect(11, 0, 10, 3);
+}
+} else {
+ctx.fillStyle = colors.hair;
+ctx.fillRect(10, 3, 12, 3);
+}
+// Escudo na mão esquerda
+if (equip.shield) {
+ctx.fillStyle = '#cbd5e0';
+ctx.fillRect(22, 13, 6, 8);
+ctx.fillStyle = '#ecc94b';
+ctx.fillRect(24, 15, 2, 4);
+}
+// Arma na mão direita
+if (equip.weapon || cls) {
+if (cls === 'knight' || equip.weapon?.icon === '🗡️' || equip.weapon?.icon === '⚔️') {
+ctx.fillStyle = '#e2e8f0';
+ctx.fillRect(4, 6, 2, 11);
+ctx.fillStyle = '#d69e2e';
+ctx.fillRect(3, 16, 4, 2);
+} else if (cls === 'paladin' || equip.weapon?.icon === '🏹') {
+ctx.fillStyle = '#975a16';
+ctx.fillRect(4, 8, 2, 14);
+ctx.fillStyle = '#edf2f7';
+ctx.fillRect(6, 9, 1, 12);
+} else {
+ctx.fillStyle = '#805ad5';
+ctx.fillRect(4, 7, 2, 15);
+ctx.fillStyle = '#63b3ed';
+ctx.fillRect(3, 5, 4, 3);
+}
+}
+}
+// Renderiza previews na tela inicial
+function refreshSelectionPreviews() {
+document.querySelectorAll('.class').forEach(card => {
+const c = card.dataset.cls;
+const cvs = card.querySelector('canvas');
+const cColors = { ...outfit, body: CLASSES[c].color };
+drawCharacterSprite(cvs.getContext('2d'), c, cColors, CLASSES[c].startEquip, 0);
+});
+const pCvs = document.getElementById('previewCanvas');
+const selColors = { ...outfit, body: CLASSES[selectedClass].color };
+drawCharacterSprite(pCvs.getContext('2d'), selectedClass, selColors, CLASSES[selectedClass].startEquip, 0);
+document.getElementById('previewTitle').textContent = CLASSES[selectedClass].name;
+document.getElementById('previewDesc').textContent = CLASSES[selectedClass].desc;
+}
+document.querySelectorAll('.class').forEach(el => {
+el.addEventListener('click', () => {
+document.querySelectorAll('.class').forEach(c => c.classList.remove('active'));
+el.classList.add('active');
+selectedClass = el.dataset.cls;
+outfit.body = CLASSES[selectedClass].color;
+refreshSelectionPreviews();
+});
+});
+const nameInput = document.getElementById('charName');
+const startBtn = document.getElementById('startBtn');
+nameInput.addEventListener('input', () => {
+startBtn.disabled = nameInput.value.trim().length < 2;
+});
+refreshSelectionPreviews();
+// ================= MOTOR DO JOGO =================
+const WORLD_SIZE = 2400;
+const TILE = 48;
+const player = {
+x: 1200, y: 1200, hp: 150, maxHp: 150, mp: 50, maxMp: 50,
+lvl: 1, xp: 0, frame: 0, atkCooldown: 0,
+equip: { head: null, armor: null, legs: null, boots: null, weapon: null, shield: null },
+bag: []
+};
+const monsters = [];
+const projectiles = [];
+const groundLoot = [];
+const scenery = [];
+const keys = {};
+function addLog(msg) {
+document.getElementById('combatLog').textContent = msg;
+}
+function getStats() {
+const base = CLASSES[selectedClass];
+let atk = base.baseAtk + (player.lvl - 1) * 3;
+let def = base.baseDef + (player.lvl - 1) * 2;
+let spd = 3.2;
+Object.values(player.equip).forEach(item => {
+if (!item) return;
+if (item.atk) atk += item.atk;
+if (item.def) def += item.def;
+if (item.spd) spd *= item.spd;
+});
+return { atk, def, spd, range: base.range };
+}
+function updateHUD() {
+const st = getStats();
+document.getElementById('hpBar').style.width = ${Math.max(0, (player.hp / player.maxHp) * 100)}%;
+document.getElementById('hpText').textContent = HP ${Math.ceil(player.hp)}/${player.maxHp};
+document.getElementById('mpBar').style.width = ${Math.max(0, (player.mp / player.maxMp) * 100)}%;
+document.getElementById('mpText').textContent = MP ${Math.ceil(player.mp)}/${player.maxMp};
+document.getElementById('statAtk').textContent = ⚔️ Atk: ${st.atk};
+document.getElementById('statDef').textContent = 🛡️ Def: ${st.def};
+document.getElementById('statLvl').textContent = ⭐ Lvl: ${player.lvl};
+['head','armor','legs','boots','weapon','shield'].forEach(slot => {
+const el = document.getElementById(eq-${slot});
+const item = player.equip[slot];
+el.textContent = item ? item.icon : '';
+el.parentElement.title = item ? ${item.name} (Atk:${item.atk||0} Def:${item.def||0}) - Clique para remover : slot.toUpperCase();
+});
+const bagEl = document.getElementById('bagGrid');
+bagEl.innerHTML = '';
+for (let i = 0; i < 15; i++) {
+const div = document.createElement('div');
+div.className = 'bag-slot';
+const item = player.bag[i];
+if (item) {
+div.textContent = item.icon;
+div.title = item.slot === 'consumable'
+? ${item.name} (+${item.heal} HP)
+: ${item.name} [Atk:+${item.atk||0} Def:+${item.def||0}] - Clique para equipar;
+div.onclick = () => useOrEquipBagItem(i);
+}
+bagEl.appendChild(div);
+}
+}
+function useOrEquipBagItem(idx) {
+const item = player.bag[idx];
+if (!item) return;
+if (item.slot === 'consumable') {
+player.hp = Math.min(player.maxHp, player.hp + item.heal);
+player.bag.splice(idx, 1);
+addLog(Você usou ${item.name} e recuperou ${item.heal} HP!);
+} else {
+const old = player.equip[item.slot];
+player.equip[item.slot] = item;
+player.bag.splice(idx, 1);
+if (old) player.bag.push(old);
+addLog(Equipado: ${item.name});
+}
+updateHUD();
+}
+document.querySelectorAll('.slot').forEach(slotEl => {
+slotEl.addEventListener('click', () => {
+const s = slotEl.dataset.slot;
+if (player.equip[s] && player.bag.length < 15) {
+player.bag.push(player.equip[s]);
+addLog(Guardou ${player.equip[s].name} na mochila.);
+player.equip[s] = null;
+updateHUD();
+}
+});
+});
+// Sistema de Moda (Outfits)
+function buildOutfitModal() {
+const container = document.getElementById('outfitControls');
+container.innerHTML = '';
+const parts = [
+{ key: 'hair', label: 'Cabelo' },
+{ key: 'body', label: 'Camisa/Túnica' },
+{ key: 'legs', label: 'Calça' },
+{ key: 'feet', label: 'Botas' }
+];
+parts.forEach(p => {
+const row = document.createElement('div');
+row.className = 'color-row';
+row.innerHTML = <span>${p.label}</span>;
+const swWrap = document.createElement('div');
+swWrap.className = 'swatches';
+PALETTE.forEach(hex => {
+const b = document.createElement('div');
+b.className = 'swatch' + (outfit[p.key] === hex ? ' active' : '');
+b.style.background = hex;
+b.onclick = () => {
+outfit[p.key] = hex;
+buildOutfitModal();
+};
+swWrap.appendChild(b);
+});
+row.appendChild(swWrap);
+container.appendChild(row);
+});
+const oCtx = document.getElementById('outfitCanvas').getContext('2d');
+drawCharacterSprite(oCtx, selectedClass, outfit, player.equip, 0);
+}
+document.getElementById('openOutfitBtn').onclick = () => {
+buildOutfitModal();
+document.getElementById('outfitModal').style.display = 'flex';
+};
+document.getElementById('closeOutfitBtn').onclick = () => {
+document.getElementById('outfitModal').style.display = 'none';
+};
+document.getElementById('toggleAddonBtn').onclick = () => {
+outfit.addon = !outfit.addon;
+buildOutfitModal();
+};
+function spawnWorld() {
+// Árvores e pedras pelo mapa ampliado
+for (let i = 0; i < 160; i++) {
+const x = Math.random() * (WORLD_SIZE - 100) + 50;
+const y = Math.random() * (WORLD_SIZE - 100) + 50;
+if (Math.hypot(x - 1200, y - 1200) < 160) continue;
+scenery.push({ x, y, type: Math.random() > 0.25 ? 'tree' : 'rock' });
+}
+// Monstros estilo Tibia
+const types = [
+{ name: 'Orc Warrior', icon: '👹', hp: 70, atk: 9, xp: 35, color: '#48bb78' },
+{ name: 'Skeleton', icon: '💀', hp: 55, atk: 7, xp: 25, color: '#e2e8f0' },
+{ name: 'Dragon Hatchling', icon: '🐲', hp: 130, atk: 16, xp: 80, color: '#e53e3e' }
+];
+for (let i = 0; i < 32; i++) {
+const t = types[i % types.length];
+monsters.push({
+...t, maxHp: t.hp,
+x: Math.random() * (WORLD_SIZE - 200) + 100,
+y: Math.random() * (WORLD_SIZE - 200) + 100,
+cd: 0
+});
+}
+}
+function playerAttack(targetX, targetY) {
+if (player.atkCooldown > 0) return;
+const st = getStats();
+player.atkCooldown = 24;
+if (selectedClass === 'knight') {
+// Corte corpo a corpo em área frontal
+let hit = false;
+monsters.forEach(m => {
+if (Math.hypot(m.x - player.x, m.y - player.y) <= st.range + 24) {
+damageMonster(m, st.atk);
+hit = true;
+}
+});
+projectiles.push({ x: player.x, y: player.y, vx: 0, vy: 0, life: 8, type: 'slash' });
+if (!hit) addLog('Você golpeou o ar.');
+} else {
+// Disparo à distância (Paladin flecha / Sorcerer magia)
+const ang = Math.atan2(targetY - player.y, targetX - player.x);
+projectiles.push({
+x: player.x, y: player.y,
+vx: Math.cos(ang) * 9, vy: Math.sin(ang) * 9,
+life: Math.floor(st.range / 9),
+dmg: st.atk,
+type: selectedClass === 'paladin' ? 'arrow' : 'energy'
+});
+}
+}
+function damageMonster(m, dmg) {
+const realDmg = Math.max(1, Math.floor(dmg * (0.85 + Math.random() * 0.3)));
+m.hp -= realDmg;
+addLog(Você causou ${realDmg} de dano em ${m.name}!);
+if (m.hp <= 0) {
+player.xp += m.xp;
+addLog(${m.name} derrotado! (+${m.xp} XP) — Pressione E para pegar loot.);
+const drop = { ...LOOT_POOL[Math.floor(Math.random() * LOOT_POOL.length)] };
+groundLoot.push({ x: m.x, y: m.y, item: drop });
+// Respawn do monstro longe do jogador
+m.hp = m.maxHp;
+m.x = Math.random() * (WORLD_SIZE - 200) + 100;
+m.y = Math.random() * (WORLD_SIZE - 200) + 100;
+if (player.xp >= player.lvl * 100) {
+player.xp = 0;
+player.lvl++;
+player.maxHp += 25;
+player.maxMp += 15;
+player.hp = player.maxHp;
+player.mp = player.maxMp;
+addLog(LEVEL UP! Você alcançou o nível ${player.lvl}!);
+}
+updateHUD();
+}
+}
+startBtn.onclick = () => {
+const base = CLASSES[selectedClass];
+player.maxHp = base.hp;
+player.hp = base.hp;
+player.maxMp = base.mp;
+player.mp = base.mp;
+player.equip = { head:null, armor:null, legs:null, boots:null, weapon:null, shield:null, ...base.startEquip };
+player.bag = [
+{ id:'hp_pot', name:'Health Potion', slot:'consumable', icon:'🧪', heal:80 },
+{ id:'ghelmet', name:'Golden Helmet', slot:'head', icon:'👑', atk:2, def:12 }
+];
+document.getElementById('hudName').textContent = nameInput.value.trim();
+document.getElementById('app').style.display = 'none';
+document.getElementById('game').style.display = 'block';
+spawnWorld();
+updateHUD();
+requestAnimationFrame(gameLoop);
+};
+window.addEventListener('keydown', e => {
+keys[e.key.toLowerCase()] = true;
+if (e.code === 'Space') {
+// Ataca o monstro mais próximo
+let nearest = null, best = 9999;
+monsters.forEach(m => {
+const d = Math.hypot(m.x - player.x, m.y - player.y);
+if (d < best) { best = d; nearest = m; }
+});
+if (nearest) playerAttack(nearest.x, nearest.y);
+}
+if (e.key.toLowerCase() === 'e') {
+for (let i = groundLoot.length - 1; i >= 0; i--) {
+if (Math.hypot(groundLoot[i].x - player.x, groundLoot[i].y - player.y) < 60) {
+if (player.bag.length < 15) {
+const loot = groundLoot.splice(i, 1)[0].item;
+player.bag.push(loot);
+addLog(Coletado: ${loot.icon} ${loot.name});
+updateHUD();
+} else {
+addLog('Mochila cheia!');
+}
+}
+}
+}
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+const canvas = document.getElementById('worldCanvas');
+const ctx = canvas.getContext('2d');
+const spriteBuffer = document.createElement('canvas');
+spriteBuffer.width = 32;
+spriteBuffer.height = 36;
+const sCtx = spriteBuffer.getContext('2d');
+canvas.addEventListener('mousedown', e => {
+const rect = canvas.getBoundingClientRect();
+const camX = player.x - canvas.width / 2;
+const camY = player.y - canvas.height / 2;
+const worldX = (e.clientX - rect.left) + camX;
+const worldY = (e.clientY - rect.top) + camY;
+playerAttack(worldX, worldY);
+});
+function gameLoop() {
+if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+}
+// Movimento
+const st = getStats();
+let dx = 0, dy = 0;
+if (keys['w'] || keys['arrowup']) dy -= 1;
+if (keys['s'] || keys['arrowdown']) dy += 1;
+if (keys['a'] || keys['arrowleft']) dx -= 1;
+if (keys['d'] || keys['arrowright']) dx += 1;
+if (dx !== 0 || dy !== 0) {
+const len = Math.hypot(dx, dy);
+player.x = Math.max(32, Math.min(WORLD_SIZE - 32, player.x + (dx / len) * st.spd));
+player.y = Math.max(32, Math.min(WORLD_SIZE - 32, player.y + (dy / len) * st.spd));
+player.frame++;
+}
+if (player.atkCooldown > 0) player.atkCooldown--;
+// Câmera centralizada no jogador
+const camX = Math.max(0, Math.min(WORLD_SIZE - canvas.width, player.x - canvas.width / 2));
+const camY = Math.max(0, Math.min(WORLD_SIZE - canvas.height, player.y - canvas.height / 2));
+ctx.save();
+ctx.translate(-camX, -camY);
+// Chão estilo Tibia (Tiles de grama)
+const startCol = Math.floor(camX / TILE);
+const endCol = startCol + Math.ceil(canvas.width / TILE) + 1;
+const startRow = Math.floor(camY / TILE);
+const endRow = startRow + Math.ceil(canvas.height / TILE) + 1;
+for (let r = startRow; r <= endRow; r++) {
+for (let c = startCol; c <= endCol; c++) {
+ctx.fillStyle = (r + c) % 2 === 0 ? '#2b4229' : '#263b24';
+ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+if ((r * 7 + c * 13) % 11 === 0) {
+ctx.fillStyle = '#385735';
+ctx.fillRect(c * TILE + 12, r * TILE + 16, 4, 4);
+}
+}
+}
+// Borda do mundo
+ctx.strokeStyle = '#94703b';
+ctx.lineWidth = 8;
+ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+// Loot no chão
+ctx.font = '22px serif';
+ctx.textAlign = 'center';
+groundLoot.forEach(l => {
+ctx.fillStyle = 'rgba(246, 212, 119, 0.25)';
+ctx.beginPath();
+ctx.arc(l.x, l.y, 16, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillText(l.item.icon, l.x, l.y + 7);
+});
+// Cenário (Árvores e pedras)
+scenery.forEach(s => {
+if (Math.abs(s.x - player.x) > canvas.width || Math.abs(s.y - player.y) > canvas.height) return;
+if (s.type === 'tree') {
+ctx.fillStyle = '#5a381e';
+ctx.fillRect(s.x - 5, s.y - 4, 10, 18);
+ctx.fillStyle = '#1e381d';
+ctx.beginPath(); ctx.arc(s.x, s.y - 14, 22, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#2f542d';
+ctx.beginPath(); ctx.arc(s.x - 4, s.y - 18, 16, 0, Math.PI * 2); ctx.fill();
+} else {
+ctx.fillStyle = '#4a5568';
+ctx.beginPath(); ctx.arc(s.x, s.y, 14, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#718096';
+ctx.beginPath(); ctx.arc(s.x - 3, s.y - 3, 9, 0, Math.PI * 2); ctx.fill();
+}
+});
+// Monstros e IA simples
+monsters.forEach(m => {
+const dist = Math.hypot(player.x - m.x, player.y - m.y);
+if (dist < 260 && dist > 34) {
+m.x += ((player.x - m.x) / dist) * 1.4;
+m.y += ((player.y - m.y) / dist) * 1.4;
+} else if (dist <= 38) {
+if (m.cd <= 0) {
+const dmg = Math.max(1, m.atk - Math.floor(st.def * 0.4));
+player.hp = Math.max(0, player.hp - dmg);
+m.cd = 50;
+updateHUD();
+if (player.hp <= 0) {
+addLog('Você morreu! Renascendo no templo...');
+player.x = 1200; player.y = 1200;
+player.hp = player.maxHp;
+updateHUD();
+}
+}
+}
+if (m.cd > 0) m.cd--;
+// Desenha monstro + barra de vida estilo Tibia
+ctx.font = '28px serif';
+ctx.fillText(m.icon, m.x, m.y + 10);
+ctx.font = 'bold 11px sans-serif';
+ctx.fillStyle = '#68d391';
+ctx.fillText(m.name, m.x, m.y - 24);
+ctx.fillStyle = '#000';
+ctx.fillRect(m.x - 18, m.y - 20, 36, 4);
+ctx.fillStyle = '#e53e3e';
+ctx.fillRect(m.x - 18, m.y - 20, 36 * (m.hp / m.maxHp), 4);
+});
+// Projéteis e golpes
+for (let i = projectiles.length - 1; i >= 0; i--) {
+const p = projectiles[i];
+p.x += p.vx;
+p.y += p.vy;
+p.life--;
+if (p.type === 'slash') {
+ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.arc(p.x, p.y, st.range, 0, Math.PI * 2);
+ctx.stroke();
+} else {
+ctx.fillStyle = p.type === 'arrow' ? '#f6d477' : '#63b3ed';
+ctx.beginPath();
+ctx.arc(p.x, p.y, p.type === 'arrow' ? 4 : 7, 0, Math.PI * 2);
+ctx.fill();
+monsters.forEach(m => {
+if (Math.hypot(m.x - p.x, m.y - p.y) < 22) {
+damageMonster(m, p.dmg);
+p.life = 0;
+}
+});
+}
+if (p.life <= 0) projectiles.splice(i, 1);
+}
+// Jogador
+drawCharacterSprite(sCtx, selectedClass, outfit, player.equip, player.frame);
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(spriteBuffer, player.x - 24, player.y - 28, 48, 54);
+// Nome e barra de vida flutuante do jogador (estilo Tibia)
+const pName = document.getElementById('hudName').textContent;
+ctx.font = 'bold 12px sans-serif';
+ctx.fillStyle = '#68d391';
+ctx.fillText(pName, player.x, player.y - 38);
+ctx.fillStyle = '#000';
+ctx.fillRect(player.x - 20, player.y - 33, 40, 5);
+ctx.fillStyle = '#48bb78';
+ctx.fillRect(player.x - 20, player.y - 33, 40 * (player.hp / player.maxHp), 5);
+ctx.restore();
+requestAnimationFrame(gameLoop);
+}
