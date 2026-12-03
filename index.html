@@ -1,156 +1,287 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AnaRo — Fantasy Online 2 & Tibia</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aventura & Loja - Mapa Funcional</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:#101812;color:#f5e7bd;font-family:system-ui,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
-button,input{font:inherit}
-#app{height:100dvh;display:flex;align-items:center;justify-content:center;padding:8px}
-.panel{width:min(100%,960px);background:#243629;border:4px solid #94703b;box-shadow:0 0 0 4px #18241b,0 12px 35px #0009;padding:20px;text-align:center}
-.logo{font-size:clamp(40px,8vw,72px);font-weight:900;letter-spacing:4px;color:#f6d477;text-shadow:4px 4px #5a351d}
-.sub{color:#d9c99a;margin:4px 0 18px;font-size:14px}
-.classes{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.class{background:#354b39;border:2px solid #9a7843;color:#fff0c6;padding:10px 14px;min-width:140px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
-.class.active{outline:3px solid #f5d16e;background:#526b43}
-.class b{font-size:18px}
-.class span{font-size:11px;color:#d6d0b5}
-.class canvas{width:72px;height:80px;image-rendering:pixelated;background:radial-gradient(ellipse,#526b43,#1d2c21);border:1px solid #b99a60;border-radius:6px}
-.chosenPreview{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px auto 6px;padding:8px 14px;width:min(100%,390px);background:#17271d;border:1px solid #927342;border-radius:8px}
-.chosenPreview canvas{width:76px;height:88px;image-rendering:pixelated}
-.chosenPreview div{text-align:left}
-.chosenPreview strong{display:block;color:#f6d477;font-size:16px}
-.chosenPreview small{color:#d6c99e;font-size:12px}
-input[type="text"]{margin:14px 0 10px;padding:11px;width:min(100%,280px);background:#17241b;border:2px solid #8b7147;color:#fff;border-radius:4px;text-align:center}
-button.primary{background:#b37a31;color:#fff4d5;border:2px solid #f0c56c;padding:12px 26px;font-weight:800;cursor:pointer;border-radius:4px}
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background-color: #121212; color: #fff; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+  
+  canvas { display: block; background-color: #1e272e; cursor: crosshair; }
 
-#game{display:none;width:100vw;height:100dvh;position:relative}
-#worldCanvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:pointer;touch-action:none}
+  /* HUD Superior */
+  #hud {
+    position: absolute; top: 15px; left: 15px; right: 15px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .stats-box {
+    background: rgba(0, 0, 0, 0.75); border: 2px solid #485460;
+    padding: 10px 18px; border-radius: 10px; display: flex; gap: 20px;
+    font-size: 16px; font-weight: bold; pointer-events: auto;
+  }
+  .gold { color: #ffd32a; }
+  .speed { color: #0be881; }
 
-/* HUD Direita Estilo Tibia */
-.hud-right{position:fixed;top:8px;right:8px;width:230px;background:#243629f2;border:3px solid #94703b;box-shadow:0 4px 20px #000a;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - 16px);overflow-y:auto;z-index:10}
-.hud-box{background:#17241b;border:1px solid #6b532e;padding:6px;border-radius:4px}
-.hud-title{font-size:11px;font-weight:800;color:#f6d477;text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-.bar-wrap{background:#0d140f;height:13px;border:1px solid #4e3d22;border-radius:3px;overflow:hidden;margin-bottom:4px;position:relative}
-.bar-fill{height:100%;transition:width .15s}
-.bar-text{position:absolute;inset:0;font-size:10px;line-height:11px;text-align:center;font-weight:700;text-shadow:1px 1px #000}
+  .btn-group { display: flex; gap: 10px; pointer-events: auto; }
+  button {
+    background: #3c40c6; color: white; border: none; padding: 10px 16px;
+    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  button:hover { background: #575fcf; }
+  button:active { transform: scale(0.96); }
+  button.btn-loja { background: #f53b57; }
+  button.btn-loja:hover { background: #ff5e57; }
 
-.equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:124px;margin:2px auto}
-.slot{width:38px;height:38px;background:#101812;border:1px solid #8b7147;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;cursor:pointer;position:relative;border-radius:3px}
-.slot:hover{border-color:#f6d477;background:#1f2e23}
-.slot small{font-size:7px;color:#9a8c6c;position:absolute;bottom:1px}
-.bag-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-.bag-slot{aspect-ratio:1;background:#101812;border:1px solid #5c492b;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;border-radius:3px}
-.bag-slot:hover{border-color:#f6d477;background:#26382b}
+  /* Modais (Loja e Configurações) */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+    justify-content: center; align-items: center; z-index: 10;
+  }
+  .modal {
+    background: #1e272e; border: 2px solid #808e9b; border-radius: 12px;
+    width: 90%; max-width: 420px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #485460; padding-bottom: 10px; }
+  .close-btn { background: #ff3f34; padding: 5px 12px; }
 
-.btn-mini{background:#b37a31;border:1px solid #f0c56c;color:#fff;font-size:10px;padding:3px 6px;cursor:pointer;border-radius:3px;font-weight:700}
-.btn-mini.sec{background:#354b39;border-color:#9a7843}
+  /* Itens da Loja */
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #2f3640; padding: 12px; border-radius: 8px; margin-bottom: 12px;
+  }
+  .shop-item-info h4 { margin-bottom: 4px; color: #ffdd59; }
+  .shop-item-info p { font-size: 12px; color: #d2dae2; }
 
-/* Modais */
-.modal-overlay{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;z-index:30;padding:10px}
-.modal-card{background:#243629;border:3px solid #94703b;padding:14px;width:min(94vw,370px);text-align:center;box-shadow:0 10px 30px #000}
-.shop-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:240px;overflow-y:auto}
-.shop-item{display:flex;align-items:center;justify-content:space-between;background:#17241b;border:1px solid #6b532e;padding:6px 10px;border-radius:4px;font-size:12px}
-.shop-item-info{text-align:left}
-.shop-item-info b{color:#f6d477;display:block}
-.shop-item-info small{color:#bbb;font-size:10px}
-.color-row{display:flex;justify-content:space-between;align-items:center;margin:7px 0;font-size:12px}
-.swatches{display:flex;gap:4px}
-.swatch{width:20px;height:20px;border:1px solid #fff6;cursor:pointer;border-radius:3px}
-.swatch.active{outline:2px solid #f6d477;transform:scale(1.1)}
+  /* Configurações */
+  .setting-row { margin-bottom: 20px; }
+  .setting-row label { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: bold; }
+  input[type="range"] { width: 100%; cursor: pointer; accent-color: #0be881; }
 
-/* Configurações & Zoom */
-.cfg-row{background:#17241b;border:1px solid #6b532e;padding:10px;border-radius:4px;margin:8px 0;text-align:left;font-size:12px}
-.zoom-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
-.zoom-bar input[type="range"]{flex:1;accent-color:#f6d477}
-
-.top-bar{position:fixed;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:5;max-width:calc(100vw - 250px)}
-.hint-pill{background:#101812dd;border:1px solid #6b532e;padding:5px 9px;font-size:11px;color:#e6d8b3;border-radius:4px}
-
-.touch-dpad{position:fixed;bottom:14px;left:14px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px;z-index:15;opacity:.85}
-.t-btn{background:#243629dd;border:2px solid #94703b;color:#f6d477;border-radius:8px;font-weight:900;font-size:16px}
-.touch-actions{position:fixed;bottom:18px;right:246px;display:flex;flex-direction:column;gap:6px;z-index:15}
-.act-btn{padding:9px 12px;background:#b37a31ee;border:2px solid #f0c56c;color:#fff;font-weight:800;border-radius:8px;font-size:12px}
-@media(max-width:640px){
-  .hud-right{width:175px;padding:6px}
-  .touch-actions{right:183px}
-  .top-bar{max-width:calc(100vw - 190px)}
-}
+  /* Dica de controles */
+  #controls-hint {
+    position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.6); padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; color: #d2dae2; pointer-events: none;
+  }
 </style>
 </head>
 <body>
 
-<div id="app">
-  <div class="panel">
-    <div class="logo">ANARO</div>
-    <div class="sub">Vila Inicial Fantasy Online 2 • Mecânicas Clássicas de Tibia</div>
-    <div class="classes">
-      <div class="class active" onclick="pickClass('knight',this)">
-        <canvas id="c-knight" width="32" height="36"></canvas>
-        <b>Knight</b><span>Espada &amp; Escudo • Tanque</span>
-      </div>
-      <div class="class" onclick="pickClass('paladin',this)">
-        <canvas id="c-paladin" width="32" height="36"></canvas>
-        <b>Paladin</b><span>Arco &amp; Flecha • Distância</span>
-      </div>
-      <div class="class" onclick="pickClass('sorcerer',this)">
-        <canvas id="c-sorcerer" width="32" height="36"></canvas>
-        <b>Sorcerer</b><span>Cajado Arcano • Magia</span>
-      </div>
+  <!-- Interface Superior -->
+  <div id="hud">
+    <div class="stats-box">
+      <span class="gold">💰 Ouro: <span id="gold-display">50</span></span>
+      <span class="speed">⚡ Vel: <span id="speed-display">4</span></span>
     </div>
-    <div class="chosenPreview">
-      <canvas id="previewCanvas" width="32" height="36"></canvas>
-      <div>
-        <strong id="previewTitle">Knight</strong>
-        <small id="previewDesc">Inicia na praça da vila com espada, escudo e 50 moedas de ouro.</small>
-      </div>
+    <div class="btn-group">
+      <button class="btn-loja" onclick="toggleModal('modal-loja')">🛒 Loja (L)</button>
+      <button onclick="toggleModal('modal-config')">⚙️ Configurações (C)</button>
     </div>
-    <div><input id="charName" type="text" maxlength="16" placeholder="Nome do personagem..."></div>
-    <button class="primary" onclick="enterWorld()">ENTRAR NA VILA</button>
-  </div>
-</div>
-
-<div id="game">
-  <canvas id="worldCanvas"></canvas>
-
-  <div class="top-bar">
-    <div class="hint-pill" id="zoneBadge">🏘️ <b>Vila Inicial (FO2):</b> Entre nas lojas acima ou desça ao sul para caçar!</div>
-    <div class="hint-pill" id="combatLog">Clique no chão ou use WASD/Setas para andar. Use ⚙️ Config para ajustar o Zoom!</div>
   </div>
 
-  <div class="touch-dpad" id="dpadBox">
-    <div></div><button class="t-btn" ontouchstart="keys.w=1;moveTarget=null" ontouchend="keys.w=0">▲</button><div></div>
-    <button class="t-btn" ontouchstart="keys.a=1;moveTarget=null" ontouchend="keys.a=0">◀</button><div></div><button class="t-btn" ontouchstart="keys.d=1;moveTarget=null" ontouchend="keys.d=0">▶</button>
-    <div></div><button class="t-btn" ontouchstart="keys.s=1;moveTarget=null" ontouchend="keys.s=0">▼</button><div></div>
-  </div>
+  <!-- Área do Jogo -->
+  <canvas id="gameCanvas"></canvas>
 
-  <div class="touch-actions" id="actBox">
-    <button class="act-btn" onclick="attackNearest()">⚔️ ATACAR</button>
-    <button class="act-btn" style="background:#2f855aee;border-color:#9ae6b4" onclick="interactOrLoot()">💬 LOJA / LOOT</button>
-  </div>
+  <div id="controls-hint">Use <b>WASD</b> ou <b>Setas</b> para mover • Colete moedas douradas • Pressione <b>L</b> para Loja</div>
 
-  <div class="hud-right">
-    <div class="hud-box">
-      <div class="hud-title">
-        <span id="hudName" style="overflow:hidden;text-overflow:ellipsis">Heroi</span>
-        <div style="display:flex;gap:3px">
-          <button class="btn-mini" onclick="openOutfitModal()" title="Moda / Outfit">👕</button>
-          <button class="btn-mini sec" onclick="openConfigModal()" title="Configurações e Zoom">⚙️</button>
+  <!-- Modal da Loja -->
+  <div id="modal-loja" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🛒 Loja de Melhorias</h2>
+        <button class="close-btn" onclick="toggleModal('modal-loja')">X</button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>Botas Velozes</h4>
+          <p>Aumenta sua velocidade de movimento (+1)</p>
         </div>
+        <button onclick="buyUpgrade('speed', 30)">30 💰</button>
       </div>
-      <div class="bar-wrap"><div class="bar-fill" id="hpBar" style="background:#b83232;width:100%"></div><div class="bar-text" id="hpText">HP 180/180</div></div>
-      <div class="bar-wrap"><div class="bar-fill" id="mpBar" style="background:#2b6cb0;width:100%"></div><div class="bar-text" id="mpText">MP 40/40</div></div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#d6c99e;margin-top:4px">
-        <span id="statAtk">⚔️ 14</span>
-        <span id="statDef">🛡️ 10</span>
-        <span id="statGold" style="color:#f6d477;font-weight:700">🪙 50g</span>
-        <span id="statLvl">⭐ Lv1</span>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>Ímã de Ouro</h4>
+          <p>Aumenta o alcance de coleta de moedas</p>
+        </div>
+        <button onclick="buyUpgrade('magnet', 40)">40 💰</button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>Radar de Tesouro</h4>
+          <p>Gera +5 moedas extras no mapa agora</p>
+        </div>
+        <button onclick="buyUpgrade('spawn', 20)">20 💰</button>
       </div>
     </div>
+  </div>
 
-    <div class="hud-box">
-      <div class="hud-title"><span>Equipamentos</span><small style="color:#aaa">Clique</small></div>
-      <div class="equip-grid">
+  <!-- Modal de Configurações -->
+  <div id="modal-config" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ Configurações</h2>
+        <button class="close-btn" onclick="toggleModal('modal-config')">X</button>
+      </div>
+      <div class="setting-row">
+        <label>
+          <span>🔍 Zoom da Câmera</span>
+          <span id="zoom-value">100%</span>
+        </label>
+        <input type="range" id="zoom-slider" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateZoom(this.value)">
+      </div>
+      <div class="setting-row">
+        <label>
+          <span>🗺️ Mostrar Grade do Mapa</span>
+          <input type="checkbox" id="grid-toggle" checked onchange="showGrid = this.checked">
+        </label>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Ajusta o tamanho da tela automaticamente (evita tela preta ou cortada)
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Estado do Jogo
+  const world = { width: 2000, height: 2000 };
+  const player = { x: 1000, y: 1000, size: 20, speed: 4, magnet: 30, gold: 50, color: '#0fbcf9' };
+  let zoom = 1.0;
+  let showGrid = true;
+  const keys = {};
+
+  // Obstáculos e Moedas do Mapa
+  const obstacles = [
+    { x: 700, y: 700, w: 150, h: 150, color: '#485460' },
+    { x: 1200, y: 800, w: 200, h: 100, color: '#485460' },
+    { x: 900, y: 1300, w: 250, h: 120, color: '#485460' },
+    { x: 400, y: 1100, w: 120, h: 300, color: '#485460' },
+    { x: 1500, y: 1400, w: 180, h: 180, color: '#485460' }
+  ];
+
+  // Zona visual da Loja no Mapa
+  const shopZone = { x: 950, y: 880, w: 100, h: 60 };
+
+  let coins = [];
+  function spawnCoins(amount) {
+    for (let i = 0; i < amount; i++) {
+      coins.push({
+        x: Math.random() * (world.width - 100) + 50,
+        y: Math.random() * (world.height - 100) + 50,
+        size: 10
+      });
+    }
+  }
+  spawnCoins(35);
+
+  // Controles de Teclado
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key.toLowerCase() === 'l') toggleModal('modal-loja');
+    if (e.key.toLowerCase() === 'c') toggleModal('modal-config');
+  });
+  window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+  // Funções de Interface
+  function toggleModal(id) {
+    const el = document.getElementById(id);
+    const isOpen = el.style.display === 'flex';
+    document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+    if (!isOpen) el.style.display = 'flex';
+  }
+
+  function updateZoom(val) {
+    zoom = parseFloat(val);
+    document.getElementById('zoom-value').innerText = Math.round(zoom * 100) + '%';
+  }
+
+  function updateHUD() {
+    document.getElementById('gold-display').innerText = player.gold;
+    document.getElementById('speed-display').innerText = player.speed;
+  }
+
+  function buyUpgrade(type, cost) {
+    if (player.gold < cost) {
+      alert('Ouro insuficiente!');
+      return;
+    }
+    player.gold -= cost;
+    if (type === 'speed') player.speed += 1;
+    if (type === 'magnet') player.magnet += 25;
+    if (type === 'spawn') spawnCoins(5);
+    updateHUD();
+  }
+
+  // Colisão simples com obstáculos
+  function checkCollision(nx, ny) {
+    for (let obs of obstacles) {
+      if (nx + player.size > obs.x && nx - player.size < obs.x + obs.w &&
+          ny + player.size > obs.y && ny - player.size < obs.y + obs.h) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Atualização Lógica
+  function update() {
+    let dx = 0, dy = 0;
+    if (keys['w'] || keys['arrowup']) dy -= 1;
+    if (keys['s'] || keys['arrowdown']) dy += 1;
+    if (keys['a'] || keys['arrowleft']) dx -= 1;
+    if (keys['d'] || keys['arrowright']) dx += 1;
+
+    if (dx !== 0 && dy !== 0) {
+      dx *= 0.7071; dy *= 0.7071;
+    }
+
+    let nextX = Math.max(player.size, Math.min(world.width - player.size, player.x + dx * player.speed));
+    let nextY = Math.max(player.size, Math.min(world.height - player.size, player.y + dy * player.speed));
+
+    if (!checkCollision(nextX, player.y)) player.x = nextX;
+    if (!checkCollision(player.x, nextY)) player.y = nextY;
+
+    // Coleta de moedas
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const dist = Math.hypot(player.x - coins[i].x, player.y - coins[i].y);
+      if (dist < player.size + player.magnet) {
+        player.gold += 10;
+        coins.splice(i, 1);
+        spawnCoins(1);
+        updateHUD();
+      }
+    }
+  }
+
+  // Renderização
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    // Câmera centralizada no jogador + aplicação de Zoom
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-player.x, -player.y);
+
+    // Chão do Mapa
+    ctx.fillStyle = '#263238';
+    ctx.fillRect(0, 0, world.width, world.height);
+
+    // Grade opcional
+    if (showGrid) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= world.width; x += 100) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, world.height); ctx.stroke();
+      }
+      for (let y = 0; y <= world.height; y += 100) {
